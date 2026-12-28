@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MESHAL | لوحة تحكم الإدارة المستقلة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Cairo', 'Outfit', sans-serif;
+      background-color: #09090b;
+      color: #f8fafc;
+    }
+    .neon-border {
+      border-color: rgba(168, 85, 247, 0.35);
+      box-shadow: 0 0 30px rgba(168, 85, 247, 0.12);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] hidden px-5 py-3 rounded-2xl bg-emerald-950/95 border border-emerald-500/50 text-emerald-200 text-xs font-bold shadow-2xl"></div>
+
+  <!-- Login View -->
+  <section id="loginView" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-[#111116] border neon-border p-8 space-y-6">
+      <div class="flex flex-col items-center text-center gap-3">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-600 to-sky-500 flex items-center justify-center font-black text-2xl text-white shadow-lg shadow-purple-500/30">
+          M
+        </div>
+        <div>
+          <h1 class="text-2xl font-black text-white tracking-wide">MESHAL ADMIN</h1>
+          <p class="text-xs text-slate-400 mt-1">لوحة تحكم الإدارة المستقلة — متصلة بـ Supabase</p>
+        </div>
+      </div>
+
+      <div class="p-3 rounded-xl bg-purple-500/10 border border-purple-500/30 text-[11px] text-purple-200 text-center">
+        الدخول مخصص لحساب المطور المعتمد عبر Google فقط
+      </div>
+
+      <button type="button" onclick="signInAdminWithGoogle()" class="w-full py-3.5 rounded-xl bg-white hover:bg-slate-200 text-slate-900 font-black text-sm shadow-lg transition cursor-pointer">
+        تسجيل الدخول عبر حساب Google
+      </button>
+    </div>
+  </section>
+
+  <!-- Dashboard View -->
+  <div id="dashboardView" class="hidden flex-1 flex-col">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-40 bg-[#09090b]/90 backdrop-blur-xl border-b border-white/10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-sky-500 flex items-center justify-center font-black text-lg text-white">M</div>
+          <div>
+            <div class="text-base font-black text-white">لوحة تحكم MESHAL</div>
+            <div class="text-[10px] text-purple-400 font-bold tracking-wider">STANDALONE ADMIN PANEL</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <span id="dbStatus" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            متصل بـ Supabase
+          </span>
+          <button onclick="syncAll()" class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-bold transition cursor-pointer">
+            🔄 مزامنة
+          </button>
+          <a href="meshal.html" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold transition">
+            المتجر
+          </a>
+          <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold transition cursor-pointer">
+            خروج
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 flex-1 w-full space-y-8">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="p-5 rounded-2xl bg-[#111116] border border-white/10">
+          <div class="text-xs text-slate-400">إجمالي المنتجات</div>
+          <div id="kpiProducts" class="text-3xl font-black text-purple-400 mt-1">0</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-[#111116] border border-white/10">
+          <div class="text-xs text-slate-400">إجمالي الطلبات</div>
+          <div id="kpiOrders" class="text-3xl font-black text-sky-400 mt-1">0</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-[#111116] border border-white/10">
+          <div class="text-xs text-slate-400">الإيرادات (ر.س)</div>
+          <div id="kpiRevenue" class="text-3xl font-black text-emerald-400 mt-1">0</div>
+        </div>
+        <div class="p-5 rounded-2xl bg-[#111116] border border-white/10">
+          <div class="text-xs text-slate-400">الكوبونات النشطة</div>
+          <div id="kpiCoupons" class="text-3xl font-black text-amber-400 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="flex gap-2 overflow-x-auto pb-2">
+        <button onclick="switchTab('products')" id="tab-products" class="tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-500 cursor-pointer">إدارة المنتجات</button>
+        <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer">إدارة الطلبات</button>
+        <button onclick="switchTab('coupons')" id="tab-coupons" class="tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer">كوبونات الخصم</button>
+      </div>
+
+      <!-- Products Section -->
+      <section id="section-products" class="space-y-6">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xl font-black text-white">المنتجات</h2>
+          <button onclick="openProductForm()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-sky-500 text-white text-xs font-black shadow-lg shadow-purple-500/20 cursor-pointer">
+            + إضافة منتج جديد
+          </button>
+        </div>
+
+        <!-- Product Form -->
+        <form id="productForm" onsubmit="saveProduct(event)" class="hidden p-6 rounded-2xl bg-[#111116] border border-purple-500/40 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <input type="hidden" id="prodId" />
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">اسم المنتج (عربي) *</label>
+            <input id="prodNameAr" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">اسم المنتج (إنجليزي)</label>
+            <input id="prodNameEn" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">المنصة *</label>
+            <input id="prodPlatform" required placeholder="PS5 / PC / Xbox" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">القسم</label>
+            <select id="prodCategory" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500">
+              <option value="playstation">PlayStation</option>
+              <option value="xbox">Xbox</option>
+              <option value="pc">PC</option>
+              <option value="mobile">Mobile</option>
+              <option value="subscriptions">Subscriptions</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">السعر (ر.س) *</label>
+            <input id="prodPrice" type="number" step="0.01" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">السعر السابق (اختياري)</label>
+            <input id="prodOldPrice" type="number" step="0.01" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">المخزون *</label>
+            <input id="prodStock" type="number" required value="5" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">المستوى / المحتوى المختصر</label>
+            <input id="prodLevel" placeholder="LVL 340 • Full Access" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">رابط الصورة</label>
+            <input id="prodImage" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3">
+            <label class="block text-[11px] font-bold text-slate-400 mb-1">وصف المنتج *</label>
+            <textarea id="prodDesc" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500"></textarea>
+          </div>
+          <div class="sm:col-span-2 lg:col-span-3 flex gap-3">
+            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">حفظ في Supabase</button>
+            <button type="button" onclick="closeProductForm()" class="px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">إلغاء</button>
+          </div>
+        </form>
+
+        <!-- Products Table -->
+        <div class="overflow-x-auto rounded-2xl border border-white/10 bg-[#111116]">
+          <table class="w-full text-sm text-right">
+            <thead class="bg-white/5 text-xs text-slate-400">
+              <tr>
+                <th class="p-4">المنتج</th>
+                <th class="p-4">المنصة</th>
+                <th class="p-4">السعر</th>
+                <th class="p-4">المخزون</th>
+                <th class="p-4">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody" class="divide-y divide-white/10"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Orders Section -->
+      <section id="section-orders" class="hidden space-y-6">
+        <h2 class="text-xl font-black text-white">الطلبات</h2>
+        <div class="overflow-x-auto rounded-2xl border border-white/10 bg-[#111116]">
+          <table class="w-full text-sm text-right">
+            <thead class="bg-white/5 text-xs text-slate-400">
+              <tr>
+                <th class="p-4">رقم الطلب</th>
+                <th class="p-4">العميل</th>
+                <th class="p-4">الإجمالي</th>
+                <th class="p-4">الحالة</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody" class="divide-y divide-white/10"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Coupons Section -->
+      <section id="section-coupons" class="hidden space-y-6">
+        <h2 class="text-xl font-black text-white">كوبونات الخصم</h2>
+        <form onsubmit="addCoupon(event)" class="flex flex-wrap gap-3 p-4 rounded-2xl bg-[#111116] border border-white/10">
+          <input id="couponCode" required placeholder="كود الخصم (مثال: MESHAL15)" class="px-4 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white uppercase outline-none focus:border-purple-500" />
+          <input id="couponDiscount" type="number" min="1" max="90" required placeholder="نسبة الخصم %" class="w-36 px-4 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+          <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-sky-500 text-white text-xs font-black cursor-pointer">إضافة كوبون</button>
+        </form>
+        <div id="couponsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://cgoxwkuxxsuykivapkvd.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_2QABbngK6MenOZi-T4Ebwg_AtVRKtOg';
+    const ADMIN_EMAIL = 'yrkidun@gmail.com';
+    const sbClient = window.supabase
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      : null;
+
+    let products = [];
+    let orders = [];
+    let coupons = [];
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError
+        ? 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-rose-950/95 border border-rose-500/50 text-rose-200 text-xs font-bold shadow-2xl'
+        : 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-emerald-950/95 border border-emerald-500/50 text-emerald-200 text-xs font-bold shadow-2xl';
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    async function sbFetch(endpoint, options = {}) {
+      const headers = {
+        apikey: SUPABASE_KEY,
+        'Content-Type': 'application/json',
+        ...(options.headers || {})
+      };
+      const savedToken = localStorage.getItem('meshal_admin_access_token');
+      if (savedToken) {
+        headers.Authorization = `Bearer ${savedToken}`;
+      } else if (SUPABASE_KEY.startsWith('eyJ')) {
+        headers.Authorization = `Bearer ${SUPABASE_KEY}`;
+      }
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, {
+        ...options,
+        headers
+      });
+      if (!res.ok) {
+        if (res.status === 401 && savedToken) {
+          localStorage.removeItem('meshal_admin_access_token');
+          const retryHeaders = { ...headers };
+          delete retryHeaders.Authorization;
+          const retryRes = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, {
+            ...options,
+            headers: retryHeaders
+          });
+          if (retryRes.ok) {
+            const retryText = await retryRes.text();
+            return retryText ? JSON.parse(retryText) : null;
+          }
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    function signInAdminWithGoogle() {
+      const redirectTo = encodeURIComponent(window.location.href.split('#')[0]);
+      window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
+    }
+
+    function logoutAdmin() {
+      localStorage.removeItem('meshal_admin_auth');
+      localStorage.removeItem('meshal_admin_email');
+      localStorage.removeItem('meshal_admin_access_token');
+      document.getElementById('dashboardView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('flex');
+      document.getElementById('loginView').classList.remove('hidden');
+      showToast('تم تسجيل الخروج بنجاح');
+    }
+
+    async function checkAdminGoogleSession() {
+      const hash = window.location.hash;
+      if (hash && hash.includes('access_token=')) {
+        const params = new URLSearchParams(hash.replace('#', ''));
+        const accessToken = params.get('access_token');
+        if (accessToken) {
+          try {
+            const res = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+              headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${accessToken}` }
+            });
+            if (res.ok) {
+              const userData = await res.json();
+              const email = (userData.email || '').toLowerCase();
+              window.history.replaceState(null, '', window.location.pathname + window.location.search);
+              if (email === ADMIN_EMAIL.toLowerCase()) {
+                localStorage.setItem('meshal_admin_auth', '1');
+                localStorage.setItem('meshal_admin_email', email);
+                localStorage.setItem('meshal_admin_access_token', accessToken);
+                showDashboard();
+                showToast('مرحباً بك في لوحة تحكم MESHAL');
+              } else {
+                localStorage.removeItem('meshal_admin_auth');
+                localStorage.removeItem('meshal_admin_access_token');
+                showToast(`غير مصرح للحساب (${email}) — المطلوب: ${ADMIN_EMAIL}`, true);
+              }
+              return;
+            }
+          } catch {
+            showToast('تعذر التحقق من حساب Google', true);
+          }
+        }
+      }
+
+      if (localStorage.getItem('meshal_admin_auth') === '1' && (localStorage.getItem('meshal_admin_email') || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        showDashboard();
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
+      document.getElementById('dashboardView').classList.add('flex');
+      syncAll();
+    }
+
+    function switchTab(tab) {
+      ['products', 'orders', 'coupons'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-500 cursor-pointer';
+        } else {
+          btn.className = 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer';
+        }
+      });
+    }
+
+    async function syncAll() {
+      if (!sbClient) {
+        return showToast('مكتبة Supabase لم تُحمّل بعد، حدّث الصفحة', true);
+      }
+      try {
+        const [pRes, oRes, cRes] = await Promise.all([
+          sbClient.from('products').select('*'),
+          sbClient.from('orders').select('*').order('created_at', { ascending: false }),
+          sbClient.from('coupons').select('*')
+        ]);
+
+        products = Array.isArray(pRes.data) ? pRes.data : [];
+        orders = Array.isArray(oRes.data) ? oRes.data : [];
+        coupons = Array.isArray(cRes.data) ? cRes.data : [];
+        renderAll();
+
+        if (pRes.error) {
+          showToast('خطأ في جلب المنتجات: ' + pRes.error.message, true);
+        } else {
+          showToast('تمت المزامنة مع Supabase بنجاح');
+        }
+      } catch (err) {
+        renderAll();
+        showToast('تعذرت المزامنة مع Supabase', true);
+      }
+    }
+
+    function renderAll() {
+      document.getElementById('kpiProducts').textContent = products.length;
+      document.getElementById('kpiOrders').textContent = orders.length;
+      const rev = orders.filter(o => o.status !== 'ملغي' && o.status !== 'cancelled').reduce((s, o) => s + Number(o.total || 0), 0);
+      document.getElementById('kpiRevenue').textContent = rev.toFixed(0);
+      document.getElementById('kpiCoupons').textContent = coupons.length;
+
+      // Products Table
+      const pBody = document.getElementById('productsTableBody');
+      pBody.innerHTML = products.length === 0
+        ? '<tr><td colspan="5" class="p-8 text-center text-slate-500">لا توجد منتجات حالياً في قاعدة البيانات</td></tr>'
+        : products.map(p => `
+          <tr>
+            <td class="p-4 font-bold text-white">${p.name_ar || ''}</td>
+            <td class="p-4 text-slate-300">${p.platform || ''}</td>
+            <td class="p-4 font-bold text-sky-400">${p.price} ر.س</td>
+            <td class="p-4">${p.stock ?? 0}</td>
+            <td class="p-4 flex gap-2">
+              <button onclick="editProduct('${p.id}')" class="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-bold hover:bg-purple-500/30 cursor-pointer">تعديل</button>
+              <button onclick="deleteProduct('${p.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30 cursor-pointer">حذف</button>
+            </td>
+          </tr>
+        `).join('');
+
+      // Orders Table
+      const oBody = document.getElementById('ordersTableBody');
+      oBody.innerHTML = orders.length === 0
+        ? '<tr><td colspan="4" class="p-8 text-center text-slate-500">لا توجد طلبات حالياً</td></tr>'
+        : orders.map(o => `
+          <tr>
+            <td class="p-4 font-bold text-white">${o.order_code || o.id}</td>
+            <td class="p-4 text-slate-300">${o.customer_name || ''}</td>
+            <td class="p-4 font-bold text-sky-400">${o.total} ر.س</td>
+            <td class="p-4">
+              <select onchange="updateOrderStatus('${o.id}', this.value)" class="px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/15 text-xs font-bold text-white outline-none">
+                ${['جديد', 'بانتظار الدفع', 'مدفوع', 'قيد التسليم', 'مكتمل', 'ملغي'].map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+            </td>
+          </tr>
+        `).join('');
+
+      // Coupons Grid
+      const cGrid = document.getElementById('couponsGrid');
+      cGrid.innerHTML = coupons.length === 0
+        ? '<div class="col-span-full p-8 text-center text-slate-500 bg-[#111116] rounded-2xl border border-white/10">لا توجد كوبونات حالياً</div>'
+        : coupons.map(c => `
+          <div class="p-4 rounded-2xl bg-[#111116] border border-white/10 flex items-center justify-between">
+            <div>
+              <div class="font-black text-white">${c.code}</div>
+              <div class="text-xs text-emerald-400 mt-0.5">خصم ${c.discount_percent}%</div>
+            </div>
+            <button onclick="deleteCoupon('${c.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer">حذف</button>
+          </div>
+        `).join('');
+    }
+
+    function openProductForm() {
+      document.getElementById('productForm').reset();
+      document.getElementById('prodId').value = '';
+      document.getElementById('productForm').classList.remove('hidden');
+    }
+
+    function closeProductForm() {
+      document.getElementById('productForm').classList.add('hidden');
+    }
+
+    function editProduct(id) {
+      const p = products.find(x => String(x.id) === String(id));
+      if (!p) return;
+      document.getElementById('prodId').value = p.id;
+      document.getElementById('prodNameAr').value = p.name_ar || '';
+      document.getElementById('prodNameEn').value = p.name_en || '';
+      document.getElementById('prodPlatform').value = p.platform || '';
+      document.getElementById('prodCategory').value = p.category || 'pc';
+      document.getElementById('prodPrice').value = p.price || 0;
+      document.getElementById('prodOldPrice').value = p.old_price || '';
+      document.getElementById('prodStock').value = p.stock ?? 0;
+      document.getElementById('prodLevel').value = p.level || '';
+      document.getElementById('prodImage').value = p.image_url || '';
+      document.getElementById('prodDesc').value = p.description_ar || '';
+      document.getElementById('productForm').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    async function saveProduct(e) {
+      e.preventDefault();
+      if (!sbClient) return showToast('مكتبة Supabase لم تُحمّل بعد، حدّث الصفحة', true);
+      const id = document.getElementById('prodId').value;
+      const payload = {
+        name_ar: document.getElementById('prodNameAr').value.trim(),
+        name_en: document.getElementById('prodNameEn').value.trim() || document.getElementById('prodNameAr').value.trim(),
+        platform: document.getElementById('prodPlatform').value.trim(),
+        category: document.getElementById('prodCategory').value,
+        price: Number(document.getElementById('prodPrice').value),
+        old_price: document.getElementById('prodOldPrice').value ? Number(document.getElementById('prodOldPrice').value) : null,
+        stock: Number(document.getElementById('prodStock').value),
+        level: document.getElementById('prodLevel').value.trim(),
+        image_url: document.getElementById('prodImage').value.trim(),
+        description_ar: document.getElementById('prodDesc').value.trim(),
+        description_en: document.getElementById('prodDesc').value.trim()
+      };
+
+      try {
+        if (id) {
+          const { error } = await sbClient.from('products').update(payload).eq('id', id);
+          if (error) throw error;
+          showToast('تم تعديل المنتج بنجاح');
+        } else {
+          const { error } = await sbClient.from('products').insert([payload]);
+          if (error) throw error;
+          showToast('تمت إضافة المنتج الجديد بنجاح');
+        }
+        closeProductForm();
+        syncAll();
+      } catch (err) {
+        showToast('تعذر الحفظ: ' + (err.message || 'خطأ غير معروف'), true);
+      }
+    }
+
+    async function deleteProduct(id) {
+      if (!sbClient) return showToast('مكتبة Supabase لم تُحمّل بعد', true);
+      try {
+        const { error } = await sbClient.from('products').delete().eq('id', id);
+        if (error) throw error;
+        showToast('تم حذف المنتج');
+        syncAll();
+      } catch (err) {
+        showToast('تعذر الحذف: ' + (err.message || 'خطأ غير معروف'), true);
+      }
+    }
+
+    async function updateOrderStatus(id, status) {
+      if (!sbClient) return showToast('مكتبة Supabase لم تُحمّل بعد', true);
+      try {
+        const { error } = await sbClient.from('orders').update({ status }).eq('id', id);
+        if (error) throw error;
+        showToast('تم تحديث حالة الطلب');
+        syncAll();
+      } catch (err) {
+        showToast('تعذر تحديث حالة الطلب: ' + (err.message || 'خطأ غير معروف'), true);
+      }
+    }
+
+    async function addCoupon(e) {
+      e.preventDefault();
+      if (!sbClient) return showToast('مكتبة Supabase لم تُحمّل بعد', true);
+      const code = document.getElementById('couponCode').value.trim().toUpperCase();
+      const discount_percent = Number(document.getElementById('couponDiscount').value);
+      try {
+        const { error } = await sbClient.from('coupons').insert([{ code, discount_percent, active: true }]);
+        if (error) throw error;
+        e.target.reset();
+        showToast('تمت إضافة الكوبون');
+        syncAll();
+      } catch (err) {
+        showToast('تعذر إضافة الكوبون: ' + (err.message || 'خطأ غير معروف'), true);
+      }
+    }
+
+    async function deleteCoupon(id) {
+      if (!sbClient) return showToast('مكتبة Supabase لم تُحمّل بعد', true);
+      try {
+        const { error } = await sbClient.from('coupons').delete().eq('id', id);
+        if (error) throw error;
+        showToast('تم حذف الكوبون');
+        syncAll();
+      } catch (err) {
+        showToast('تعذر حذف الكوبون: ' + (err.message || 'خطأ غير معروف'), true);
+      }
+    }
+
+    async function deleteProduct(id) {
+      try {
+        await sbFetch(`products?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+        showToast('تم حذف المنتج');
+        syncAll();
+      } catch {
+        showToast('تعذر الحذف — تحقق من الصلاحيات في Supabase', true);
+      }
+    }
+
+    async function updateOrderStatus(id, status) {
+      try {
+        await sbFetch(`orders?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status }) });
+        showToast('تم تحديث حالة الطلب');
+        syncAll();
+      } catch {
+        showToast('تعذر تحديث حالة الطلب', true);
+      }
+    }
+
+    async function addCoupon(e) {
+      e.preventDefault();
+      const code = document.getElementById('couponCode').value.trim().toUpperCase();
+      const discount_percent = Number(document.getElementById('couponDiscount').value);
+      try {
+        await sbFetch('coupons', { method: 'POST', body: JSON.stringify({ code, discount_percent, active: true }) });
+        e.target.reset();
+        showToast('تمت إضافة الكوبون');
+        syncAll();
+      } catch {
+        showToast('تعذر إضافة الكوبون', true);
+      }
+    }
+
+    async function deleteCoupon(id) {
+      try {
+        await sbFetch(`coupons?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+        showToast('تم حذف الكوبون');
+        syncAll();
+      } catch {
+        showToast('تعذر حذف الكوبون', true);
+      }
+    }
+
+    checkAdminGoogleSession();
+  </script>
+</body>
+</html>
