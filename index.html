@@ -146,13 +146,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .arrow.l{right:calc(50% - min(19vw,250px) - 44px)}
 .arrow.r{right:calc(50% + min(19vw,250px))}
 
-.time{position:fixed;left:36px;right:36px;bottom:64px;height:40px;z-index:20;direction:ltr}
-.time .line{position:absolute;left:0;right:0;top:12px;height:1px;background:var(--cobalt);opacity:.75}
-.time .tk{position:absolute;top:6px;width:1px;height:13px;background:var(--cobalt);opacity:.75}
-.time .yr{position:absolute;top:27px;transform:translateX(-50%);color:var(--cobalt);font:700 10.5px/1 var(--sans)}
-.time .dot{position:absolute;top:12px;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--cobalt)}
-.time .hit{position:absolute;inset:-6px 0 0}
-
 .foot{position:fixed;left:36px;right:36px;bottom:24px;display:flex;justify-content:space-between;z-index:20;color:var(--cobalt)}
 .foot a{color:inherit;text-decoration:none}
 
@@ -191,9 +184,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .kanji{font-size:18vw;top:9vh;opacity:.7}
   .kanji.r{top:7vh}
   .cap .t{font-size:24px}
-  .arrow{top:auto;bottom:118px}
+  .arrow{top:auto;bottom:108px}
   .arrow.l{right:12px}.arrow.r{right:auto;left:12px}
-  .time{left:16px;right:16px;bottom:54px}
   .foot{left:16px;right:16px;bottom:18px}
   .detail{grid-template-columns:1fr;grid-template-rows:auto auto;padding:84px 22px 40px;overflow-y:auto;gap:24px;align-content:start}
   .detail .poster{order:-1;height:44svh}
@@ -229,8 +221,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 <button class="arrow l" id="prev" aria-label="الحساب السابق"><svg viewBox="0 0 24 12"><path d="M18 1l5 5-5 5M23 6H0" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
 <button class="arrow r" id="next" aria-label="الحساب التالي"><svg viewBox="0 0 24 12"><path d="M6 1L1 6l5 5M1 6h23" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button>
-
-<div class="time" id="time" aria-label="الانتقال السريع"><span class="line"></span><span class="dot" id="tdot"></span><span class="hit" id="thit"></span></div>
 
 <footer class="foot">
   <span class="lbl">© 2026 مشعل قيمز (Meshal Games). جميع الحقوق محفوظة.</span>
@@ -389,7 +379,6 @@ function measure() {
   XS.length = 0; let acc = 0; for (let u = 0; u <= U * 3; u += 2) { XS.push(acc); acc += 2 / (1 + Math.pow(u / U, 1.6)); }
   stage.style.setProperty('--ws', ws + 'px'); stage.style.setProperty('--d', d + 'px');
   const r = shelf.getBoundingClientRect(); cy = r.top + r.height / 2;
-  buildTimeline();
 }
 
 let TOT = N * COPIES;
@@ -398,23 +387,6 @@ const B = r => Math.abs(r) >= 1 ? Math.sign(r) * .5 : (r + Math.sin(Math.PI * r)
 const F = r => r * (ws + gap) + (d - ws + gap * 1.4) * B(r);
 const ss = x => x * x * (3 - 2 * x);
 
-const time = $('time'), tdot = $('tdot');
-function buildTimeline() {
-  time.querySelectorAll('.tk,.yr').forEach(e => e.remove());
-  ITEMS.forEach((_, idx) => {
-    const p = N > 1 ? (idx / (N - 1)) * 100 : 50;
-    const t = document.createElement('span'); t.className = 'tk'; t.style.left = p + '%'; time.appendChild(t);
-    const l = document.createElement('span'); l.className = 'yr'; l.textContent = idx + 1; l.style.left = p + '%';
-    if (idx === 0) l.style.transform = 'none';
-    if (idx === N - 1) l.style.transform = 'translateX(-100%)';
-    time.appendChild(l);
-  });
-}
-$('thit').addEventListener('click', e => {
-  const b = time.getBoundingClientRect();
-  const idx = Math.min(N - 1, Math.max(0, Math.round(((e.clientX - b.left) / b.width) * (N - 1))));
-  jumpTo(idx);
-});
 function jumpTo(i) { const base = Math.round(T); let r = ((i - base) % N + N) % N; if (r > N / 2) r -= N; go(base + r); }
 
 let s = START + N, T = s, hover = -1, active = -1;
@@ -517,7 +489,7 @@ addEventListener('keydown', e => {
 addEventListener('pointermove', e => {
   mx = e.clientX; my = e.clientY;
   if (dragging) { const dx = e.clientX - dx0; if (Math.abs(dx) > 5) dragMoved = true; if (dragMoved) T = T0 - dx / (ws + gap); }
-  cur.classList.toggle('btn', !!e.target.closest('button,a,.hit') && !e.target.closest('.tape'));
+  cur.classList.toggle('btn', !!e.target.closest('button,a') && !e.target.closest('.tape'));
 });
 
 let last = performance.now();
@@ -527,7 +499,6 @@ function frame(now) {
   s += (T - s) * k; if (Math.abs(T - s) < 1e-4) s = T;
   const ai = ((Math.round(s) % N) + N) % N;
   if (ai !== active) setActive(ai, Math.sign(T - s) || 1);
-  tdot.style.left = (N > 1 ? ((ai / (N - 1)) * 100) : 50) + '%';
 
   const ka = 1 - Math.exp(-dt * 7);
   cx += (mx - cx) * (1 - Math.exp(-dt * 16)); cyy += (my - cyy) * (1 - Math.exp(-dt * 16));
