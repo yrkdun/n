@@ -680,7 +680,7 @@ async function checkoutWhatsApp() {
   const total = cart.reduce((s, i) => s + i.price * i.qty, 0);
 
   if (sbClient) {
-    const { error } = await sbClient.from('orders').insert([{ order_code: code, customer_name: custName, customer_phone: custPhone, customer_email: user.email, total, status: 'جديد', items: cart }]);
+    const { error } = await sbClient.from('orders').insert([{ order_code: code, customer_name: custName, customer_phone: custPhone, total, status: 'جديد', items: cart }]);
     if (error) return showToast('تعذر حفظ الطلب في قاعدة البيانات: ' + error.message, 'error');
   }
   const msg = [`🎮 *طلب جديد - متجر مشعل قيمز*`, `🔖 رقم الطلب: *${code}*`, `👤 الاسم: ${custName}`, `📱 الجوال: ${custPhone}`, `🛒 *المنتجات:*`, ...cart.map(i => `• ${i.title} (${i.qty} × ${i.price} ر.س)`), `💰 *الإجمالي: ${total.toFixed(2)} ر.س*`].join('\n');
