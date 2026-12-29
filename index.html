@@ -418,9 +418,20 @@ $('prev').onclick = () => go(Math.round(T) - 1);
 $('next').onclick = () => go(Math.round(T) + 1);
 play.onclick = () => openDetail();
 
+let lastShelfSig = ITEMS.map(x => `${x.id}|${x.img}|${x.price}`).join('||');
+let pendingShelfItems = null;
+
+function flushPendingShelf() {
+  if (pendingShelfItems && !dragging && !isOpen) {
+    const items = pendingShelfItems;
+    pendingShelfItems = null;
+    window.rebuildArchiveShelf(items, { force: true });
+  }
+}
+
 let dragging = false, dragMoved = false, dx0 = 0, T0 = 0, wheelTimer;
 shelf.addEventListener('pointerdown', e => { dragging = true; dragMoved = false; dx0 = e.clientX; T0 = T; });
-addEventListener('pointerup', () => { if (dragging) { dragging = false; T = Math.round(T); setTimeout(() => dragMoved = false); } });
+addEventListener('pointerup', () => { if (dragging) { dragging = false; T = Math.round(T); setTimeout(() => { dragMoved = false; flushPendingShelf(); }); } });
 addEventListener('wheel', e => {
   if (isOpen || document.body.classList.contains('modal-open')) return;
   T += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / (ws + gap) * .5;
@@ -519,7 +530,7 @@ function closeDetail() {
   if (!isOpen) return;
   const cr = tapes.reduce((a, b) => Math.abs(rel(b.v, s)) < Math.abs(rel(a.v, s)) ? b : a).cv.getBoundingClientRect();
   const a = detail.animate([{clipPath: 'inset(0 0 0 0 round 0)'}, {clipPath: clipFrom(cr)}], {duration: reduce ? 1 : 750, easing: 'cubic-bezier(.76,0,.18,1)', fill: 'both'});
-  a.onfinish = () => { detail.classList.remove('show'); detail.getAnimations().forEach(x => x.cancel()); };
+  a.onfinish = () => { detail.classList.remove('show'); detail.getAnimations().forEach(x => x.cancel()); flushPendingShelf(); };
   isOpen = false;
 }
 $('close').onclick = closeDetail;
@@ -536,11 +547,31 @@ themeBtn.onclick = () => {
 
 window.ARCHIVE_ITEMS = ITEMS;
 window.ARCHIVE_BASE_ITEMS = [...ITEMS];
-window.rebuildArchiveShelf = nextItems => {
+window.rebuildArchiveShelf = (nextItems, { force = false } = {}) => {
   if (!Array.isArray(nextItems) || !nextItems.length) return;
+  const nextSig = nextItems.map(x => `${x.id}|${x.img}|${x.price}`).join('||');
+  if (!force && nextSig === lastShelfSig) return;
+
+  if (dragging || isOpen) {
+    pendingShelfItems = nextItems;
+    return;
+  }
+
+  const prevId = ITEMS[active]?.id;
+  lastShelfSig = nextSig;
+  pendingShelfItems = null;
+
   ITEMS.splice(0, ITEMS.length, ...nextItems);
-  N = ITEMS.length; TOT = N * COPIES; active = -1; s = N; T = s;
-  buildTapes(); measure(); setActive(0, 1);
+  N = ITEMS.length; TOT = N * COPIES;
+  buildTapes(); measure();
+
+  const restoredIndex = prevId ? ITEMS.findIndex(x => x.id === prevId) : 0;
+  const targetIndex = restoredIndex >= 0 ? restoredIndex : 0;
+
+  active = -1;
+  s = N + targetIndex;
+  T = s;
+  setActive(targetIndex, 1);
 };
 })();
 
@@ -639,18 +670,41 @@ function renderAuthUI(user) {
   el.innerHTML = user ? `<button class="auth-nav-btn" type="button" onclick="signOutUser()">${escapeHtml((user.name || user.email).slice(0, 12))} | خروج</button>` : `<button class="auth-nav-btn" id="loginOpenBtn" type="button" onclick="openAuthModal()">تسجيل الدخول</button>`;
 }
 
+let isSyncingProducts = false;
+let lastSyncedSig = '';
 async function syncProductsFromAdmin() {
-  if (!sbClient) return;
+  if (!sbClient || isSyncingProducts) return;
+  isSyncingProducts = true;
   try {
     const { data, error } = await sbClient.from('products').select('*');
     if (error || !Array.isArray(data) || !data.length) return;
     const palette = ['linear-gradient(180deg,#1e1b4b,#09090b)','linear-gradient(180deg,#312e81,#0f172a)','linear-gradient(180deg,#4c1d95,#111827)','linear-gradient(180deg,#1d4ed8,#0f172a)'];
-    const adminItems = data.map((p, i) => ({ id: 'admin_' + p.id, t: p.name_ar || 'منتج مشعل قيمز', ro: p.level || p.platform || 'Full Access', jp: p.category || 'PC', price: `${p.price} ر.س`, old: p.old_price ? `${p.old_price} ر.س` : '', g: p.platform || 'PC', img: p.image_url || FALLBACK_SVG, spineBg: palette[i % palette.length], p: p.description_ar || 'حساب رقمي جاهز للتسليم الفوري.' }));
-    const adminImgs = new Set(adminItems.map(x => x.img));
-    const merged = [...adminItems, ...(window.ARCHIVE_BASE_ITEMS || []).filter(x => !adminImgs.has(x.img))];
+    const adminItems = data.map((p, i) => ({
+      id: 'admin_' + p.id,
+      t: p.name_ar || 'منتج مشعل قيمز',
+      ro: p.level || p.platform || 'Full Access',
+      jp: p.category || 'PC',
+      price: `${p.price} ر.س`,
+      old: p.old_price ? `${p.old_price} ر.س` : '',
+      g: p.platform || 'PC',
+      img: p.image_url || FALLBACK_SVG,
+      spineBg: palette[i % palette.length],
+      p: p.description_ar || 'حساب رقمي جاهز للتسليم الفوري.'
+    }));
+    const baseItems = window.ARCHIVE_BASE_ITEMS || [];
+    const adminTitles = new Set(adminItems.map(x => x.t));
+    const merged = [...adminItems, ...baseItems.filter(x => !adminTitles.has(x.t))];
+
+    const nextSig = merged.map(x => `${x.id}|${x.img}|${x.price}`).join('||');
+    if (nextSig === lastSyncedSig) return;
+    lastSyncedSig = nextSig;
+
     window.ARCHIVE_ITEMS = merged;
     window.rebuildArchiveShelf?.(merged);
   } catch {}
+  finally {
+    isSyncingProducts = false;
+  }
 }
 
 (async () => {
