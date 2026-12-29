@@ -316,7 +316,6 @@ const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','
 
 (() => {
 const ITEMS = [
-  { id:'gta5', t:'حساب GTA 5 Online مهكر', ro:'LVL 250 • $500M', jp:'PC', price:'149 ر.س', old:'220 ر.س', g:'PC (Rockstar / Steam)', img:'./Image/02.jpg', spineBg:'linear-gradient(180deg,#1e1b4b,#09090b)', p:'حساب قراند 5 جاهز مع 500 مليون كاش وسيارات فاخرة ومقرات كاملة مع تغيير البريد الإلكتروني بالكامل.' },
   { id:'rockstar', t:'حساب روكستار FM', ro:'Full Access • Clean', jp:'PC', price:'79 ر.س', old:'120 ر.س', g:'PC (Rockstar / Steam)', img:'./Image/06.jpg', spineBg:'linear-gradient(180deg,#312e81,#0f172a)', p:'حساب نادي روكستار الاجتماعي\nتسجيل الدخول + كلمة المرور\nتغيير البريد الإلكتروني الكامل\nPC الكمبيوتر الشخصي فقط.' },
   { id:'fn_rare', t:'حساب Fortnite نادر - 340', ro:'LVL 340 • 145 Skins', jp:'PC / Mobile', price:'249 ر.س', old:'349 ر.س', g:'PC / Mobile', img:'./Image/01.jpg', spineBg:'linear-gradient(180deg,#4c1d95,#111827)', p:'سكنات نادرة من المواسم الأولى مع إمكانية الربط الكامل وتغيير البريد الإلكتروني.' },
   { id:'fn_vbucks', t:'حساب Fortnite + 2,400 VB', ro:'65 Skins • 2400 VB', jp:'PC / Mobile', price:'119 ر.س', old:'169 ر.س', g:'PC / Mobile', img:'./Image/04.jpg', spineBg:'linear-gradient(180deg,#1d4ed8,#0f172a)', p:'حساب فورتنايت جاهز للعب مع رصيد فيبوكس وسكنات موسمية مميزة وضمان كامل.' },
@@ -682,19 +681,21 @@ async function syncProductsFromAdmin() {
     const { data, error } = await sbClient.from('products').select('*');
     if (error || !Array.isArray(data) || !data.length) return;
     const palette = ['linear-gradient(180deg,#1e1b4b,#09090b)','linear-gradient(180deg,#312e81,#0f172a)','linear-gradient(180deg,#4c1d95,#111827)','linear-gradient(180deg,#1d4ed8,#0f172a)'];
-    const adminItems = data.map((p, i) => ({
-      id: 'admin_' + p.id,
-      t: p.name_ar || 'منتج مشعل قيمز',
-      ro: p.level || p.platform || 'Full Access',
-      jp: p.category || 'PC',
-      price: `${p.price} ر.س`,
-      old: p.old_price ? `${p.old_price} ر.س` : '',
-      g: p.platform || 'PC',
-      img: p.image_url || FALLBACK_SVG,
-      spineBg: palette[i % palette.length],
-      p: p.description_ar || 'حساب رقمي جاهز للتسليم الفوري.'
-    }));
-    const baseItems = window.ARCHIVE_BASE_ITEMS || [];
+    const adminItems = data
+      .filter(p => !String(p.name_ar || '').includes('GTA 5 Online'))
+      .map((p, i) => ({
+        id: 'admin_' + p.id,
+        t: p.name_ar || 'منتج مشعل قيمز',
+        ro: p.level || p.platform || 'Full Access',
+        jp: p.category || 'PC',
+        price: `${p.price} ر.س`,
+        old: p.old_price ? `${p.old_price} ر.س` : '',
+        g: p.platform || 'PC',
+        img: p.image_url || FALLBACK_SVG,
+        spineBg: palette[i % palette.length],
+        p: p.description_ar || 'حساب رقمي جاهز للتسليم الفوري.'
+      }));
+    const baseItems = (window.ARCHIVE_BASE_ITEMS || []).filter(x => x.id !== 'gta5');
     const adminTitles = new Set(adminItems.map(x => x.t));
     const merged = [...adminItems, ...baseItems.filter(x => !adminTitles.has(x.t))];
 
