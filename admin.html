@@ -157,16 +157,37 @@
             <label class="block text-[11px] font-bold text-slate-400 mb-1">المستوى / المحتوى المختصر</label>
             <input id="prodLevel" placeholder="LVL 340 • Full Access" class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
           </div>
-          <div>
-            <label class="block text-[11px] font-bold text-slate-400 mb-1">رابط الصورة</label>
-            <input id="prodImage" placeholder="./Image/01.webp أو https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+
+          <!-- Upload Image Field -->
+          <div class="sm:col-span-2 lg:col-span-3 p-4 rounded-xl bg-[#09090b] border border-white/10 space-y-3">
+            <label class="block text-[11px] font-bold text-purple-300">صورة المنتج (مقاس مفضل: 474×900 — رفع من الجهاز أو رابط)</label>
+            <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+              <img id="prodImagePreview" src="./Image/01.jpg" alt="معاينة الصورة"
+                class="w-16 h-28 object-cover rounded-lg border border-white/20 bg-zinc-900 shrink-0"
+                onerror="this.src='./Image/05.jpg?v=2'" />
+              <div class="flex-1 w-full space-y-2.5">
+                <input id="prodImageFile" type="file" accept="image/jpeg,image/png,image/webp"
+                  class="block w-full text-xs text-slate-300 file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-purple-600 file:text-white file:font-bold hover:file:bg-purple-500 cursor-pointer" />
+                <input id="prodImage" placeholder="./Image/01.jpg أو رابط الصورة المباشر https://..."
+                  class="w-full px-3.5 py-2 rounded-xl bg-[#111116] border border-white/15 text-xs text-white outline-none focus:border-purple-500" />
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span class="text-slate-400">صور جاهزة:</span>
+                  <button type="button" onclick="setPresetImage('./Image/01.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">01.jpg</button>
+                  <button type="button" onclick="setPresetImage('./Image/02.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">02.jpg</button>
+                  <button type="button" onclick="setPresetImage('./Image/03.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">03.jpg</button>
+                  <button type="button" onclick="setPresetImage('./Image/04.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">04.jpg</button>
+                  <button type="button" onclick="setPresetImage('./Image/06.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">06.jpg</button>
+                </div>
+              </div>
+            </div>
           </div>
+
           <div class="sm:col-span-2 lg:col-span-3">
             <label class="block text-[11px] font-bold text-slate-400 mb-1">وصف المنتج *</label>
             <textarea id="prodDesc" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500"></textarea>
           </div>
           <div class="sm:col-span-2 lg:col-span-3 flex gap-3">
-            <button type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">حفظ في Supabase</button>
+            <button id="saveProdBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">حفظ في Supabase</button>
             <button type="button" onclick="closeProductForm()" class="px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">إلغاء</button>
           </div>
         </form>
@@ -176,6 +197,7 @@
           <table class="w-full text-sm text-right">
             <thead class="bg-white/5 text-xs text-slate-400">
               <tr>
+                <th class="p-4">الصورة</th>
                 <th class="p-4">المنتج</th>
                 <th class="p-4">المنصة</th>
                 <th class="p-4">السعر</th>
@@ -223,6 +245,8 @@
     const SUPABASE_URL = 'https://cgoxwkuxxsuykivapkvd.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_2QABbngK6MenOZi-T4Ebwg_AtVRKtOg';
     const ADMIN_EMAIL = 'yrkidun@gmail.com';
+    const STORAGE_BUCKET = 'product-images';
+
     const sbClient = window.supabase
       ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
           auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -236,6 +260,44 @@
     let products = [];
     let orders = [];
     let coupons = [];
+
+    const prodImageFileInput = document.getElementById('prodImageFile');
+    const prodImageUrlInput = document.getElementById('prodImage');
+    const prodImagePreview = document.getElementById('prodImagePreview');
+
+    function setPresetImage(path) {
+      if (prodImageFileInput) prodImageFileInput.value = '';
+      if (prodImageUrlInput) prodImageUrlInput.value = path;
+      if (prodImagePreview) prodImagePreview.src = path;
+    }
+
+    prodImageFileInput?.addEventListener('change', () => {
+      const file = prodImageFileInput.files?.[0];
+      if (!file) return;
+      prodImagePreview.src = URL.createObjectURL(file);
+    });
+
+    prodImageUrlInput?.addEventListener('input', () => {
+      const val = prodImageUrlInput.value.trim();
+      if (val) prodImagePreview.src = val;
+    });
+
+    async function uploadProductImageIfSelected() {
+      const file = prodImageFileInput?.files?.[0];
+      if (!file) return prodImageUrlInput?.value.trim() || './Image/01.jpg';
+
+      const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const filePath = `items/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+      const { error: uploadError } = await sbClient.storage
+        .from(STORAGE_BUCKET)
+        .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+      if (uploadError) throw new Error('فشل رفع الصورة: ' + uploadError.message);
+
+      const { data } = sbClient.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+      return data.publicUrl;
+    }
 
     function showToast(msg, isError = false) {
       const el = document.getElementById('toast');
@@ -372,14 +434,19 @@
 
       const pBody = document.getElementById('productsTableBody');
       pBody.innerHTML = products.length === 0
-        ? '<tr><td colspan="5" class="p-8 text-center text-slate-500">لا توجد منتجات حالياً في قاعدة البيانات</td></tr>'
+        ? '<tr><td colspan="6" class="p-8 text-center text-slate-500">لا توجد منتجات حالياً في قاعدة البيانات</td></tr>'
         : products.map(p => `
           <tr>
+            <td class="p-3">
+              <img src="${escapeHtml(p.image_url || './Image/01.jpg')}" alt="${escapeHtml(p.name_ar || '')}"
+                class="w-10 h-16 object-cover rounded-lg border border-white/15 bg-zinc-900"
+                onerror="this.src='./Image/05.jpg?v=2'" />
+            </td>
             <td class="p-4 font-bold text-white">${escapeHtml(p.name_ar || '')}</td>
             <td class="p-4 text-slate-300">${escapeHtml(p.platform || '')}</td>
             <td class="p-4 font-bold text-sky-400">${escapeHtml(p.price)} ر.س</td>
             <td class="p-4">${escapeHtml(p.stock ?? 0)}</td>
-            <td class="p-4 flex gap-2">
+            <td class="p-4 flex gap-2 items-center">
               <button onclick="editProduct('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-bold hover:bg-purple-500/30 cursor-pointer">تعديل</button>
               <button onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30 cursor-pointer">حذف</button>
             </td>
@@ -419,6 +486,8 @@
     function openProductForm() {
       document.getElementById('productForm').reset();
       document.getElementById('prodId').value = '';
+      if (prodImageFileInput) prodImageFileInput.value = '';
+      if (prodImagePreview) prodImagePreview.src = './Image/01.jpg';
       document.getElementById('productForm').classList.remove('hidden');
     }
 
@@ -439,6 +508,8 @@
       document.getElementById('prodStock').value = p.stock ?? 0;
       document.getElementById('prodLevel').value = p.level || '';
       document.getElementById('prodImage').value = p.image_url || '';
+      if (prodImageFileInput) prodImageFileInput.value = '';
+      if (prodImagePreview) prodImagePreview.src = p.image_url || './Image/01.jpg';
       document.getElementById('prodDesc').value = p.description_ar || '';
       document.getElementById('productForm').classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -447,26 +518,32 @@
     async function saveProduct(e) {
       e.preventDefault();
       if (!sbClient) return showToast('مكتبة Supabase لم تُحمّل بعد، حدّث الصفحة', true);
-      const id = document.getElementById('prodId').value;
-      const payload = {
-        name_ar: document.getElementById('prodNameAr').value.trim(),
-        name_en: document.getElementById('prodNameEn').value.trim() || document.getElementById('prodNameAr').value.trim(),
-        platform: document.getElementById('prodPlatform').value.trim(),
-        category: document.getElementById('prodCategory').value,
-        price: Number(document.getElementById('prodPrice').value),
-        old_price: document.getElementById('prodOldPrice').value ? Number(document.getElementById('prodOldPrice').value) : null,
-        stock: Number(document.getElementById('prodStock').value),
-        level: document.getElementById('prodLevel').value.trim(),
-        image_url: document.getElementById('prodImage').value.trim(),
-        description_ar: document.getElementById('prodDesc').value.trim(),
-        description_en: document.getElementById('prodDesc').value.trim()
-      };
+      const saveBtn = document.getElementById('saveProdBtn');
+      const oldBtnText = saveBtn.textContent;
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'جارٍ رفع الصورة وحفظ المنتج...';
 
       try {
+        const uploadedUrl = await uploadProductImageIfSelected();
+        const id = document.getElementById('prodId').value;
+        const payload = {
+          name_ar: document.getElementById('prodNameAr').value.trim(),
+          name_en: document.getElementById('prodNameEn').value.trim() || document.getElementById('prodNameAr').value.trim(),
+          platform: document.getElementById('prodPlatform').value.trim(),
+          category: document.getElementById('prodCategory').value,
+          price: Number(document.getElementById('prodPrice').value),
+          old_price: document.getElementById('prodOldPrice').value ? Number(document.getElementById('prodOldPrice').value) : null,
+          stock: Number(document.getElementById('prodStock').value),
+          level: document.getElementById('prodLevel').value.trim(),
+          image_url: uploadedUrl,
+          description_ar: document.getElementById('prodDesc').value.trim(),
+          description_en: document.getElementById('prodDesc').value.trim()
+        };
+
         if (id) {
           const { error } = await sbClient.from('products').update(payload).eq('id', id);
           if (error) throw error;
-          showToast('تم تعديل المنتج بنجاح');
+          showToast('تم تعديل المنتج والصورة بنجاح');
         } else {
           const { error } = await sbClient.from('products').insert([payload]);
           if (error) throw error;
@@ -476,6 +553,9 @@
         syncAll();
       } catch (err) {
         showToast('تعذر الحفظ: ' + (err.message || 'خطأ غير معروف'), true);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = oldBtnText;
       }
     }
 
