@@ -80,8 +80,10 @@
 .cart-overlay{position:fixed;inset:0;z-index:85;background:rgba(9,9,11,.72);backdrop-filter:blur(6px);display:none;justify-content:flex-end}
 .cart-overlay.open{display:flex}
 .cart-drawer{width:100%;max-width:400px;height:100%;background:var(--sheet);color:var(--ink);border-right:1px solid rgba(128,128,160,.25);display:flex;flex-direction:column}
-.cart-head{padding:18px 20px;border-bottom:1px solid rgba(128,128,160,.22);display:flex;align-items:center;justify-content:space-between}
+.cart-head{padding:18px 20px;border-bottom:1px solid rgba(128,128,160,.22);display:flex;align-items:center;justify-content:space-between;gap:8px}
 .cart-head h3{font:800 18px/1.2 var(--sans);color:var(--cobalt)}
+.cart-head-actions{display:flex;align-items:center;gap:6px}
+.cart-clear-btn{font:700 11px/1 var(--sans);color:#ef4444;padding:6px 10px;border-radius:8px;border:1px solid rgba(239,68,68,.35)}
 .cart-close{width:32px;height:32px;border-radius:8px;border:1px solid rgba(128,128,160,.3);display:grid;place-items:center;font-size:20px;font-weight:700}
 .cart-items{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
 .cart-empty{text-align:center;color:var(--muted);padding:48px 16px;font:700 13px/1.5 var(--sans)}
@@ -89,7 +91,7 @@
 .cart-item-info{display:grid;gap:4px}
 .cart-item-title{font:700 13px/1.3 var(--sans)}
 .cart-item-meta{font:700 11px/1.2 var(--sans);color:var(--cobalt)}
-.cart-item-del{font:700 11px/1 var(--sans);color:#ef4444;padding:6px 8px;border-radius:6px;border:1px solid rgba(239,68,68,.3)}
+.cart-item-del{font:700 11px/1 var(--sans);color:#ef4444;padding:6px 10px;border-radius:6px;border:1px solid rgba(239,68,68,.35);white-space:nowrap}
 .cart-foot{padding:18px 20px;border-top:1px solid rgba(128,128,160,.22);display:flex;flex-direction:column;gap:10px;background:var(--paper)}
 .cart-input{width:100%;padding:11px 14px;border-radius:10px;border:1px solid rgba(128,128,160,.35);background:var(--sheet);color:var(--ink);font:600 16px/1.4 var(--sans);outline:none}
 .cart-total-row{display:flex;justify-content:space-between;align-items:center;font:800 15px/1.2 var(--sans);padding-top:4px}
@@ -98,6 +100,16 @@
 .detail-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
 .detail .add-cart-btn{height:46px;padding:0 22px;border:1px solid var(--cobalt);color:var(--cobalt);background:transparent;font:700 12px/1 var(--sans)}
 
+.orders-modal{position:fixed;inset:0;z-index:92;background:rgba(9,9,11,.78);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;padding:16px}
+.orders-modal.open{display:flex}
+.orders-card{width:100%;max-width:560px;max-height:84vh;background:var(--sheet);color:var(--ink);border:1px solid rgba(128,128,160,.28);border-radius:16px;display:flex;flex-direction:column;overflow:hidden}
+.orders-head{padding:16px 20px;border-bottom:1px solid rgba(128,128,160,.22);display:flex;align-items:center;justify-content:space-between}
+.orders-head h3{font:800 17px/1.2 var(--sans);color:var(--cobalt)}
+.orders-body{padding:16px 20px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.order-row{padding:12px 14px;border-radius:12px;border:1px solid rgba(128,128,160,.25);background:rgba(128,128,160,.06);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.order-meta{display:grid;gap:4px;font:700 12px/1.4 var(--sans)}
+.order-sub{color:var(--muted);font-size:11px}
+
 .side-drawer-overlay{position:fixed;inset:0;z-index:88;background:rgba(9,9,11,.68);backdrop-filter:blur(6px);display:none;justify-content:flex-start}
 .side-drawer-overlay.open{display:flex}
 .side-drawer{width:min(82vw,310px);height:100%;background:var(--sheet);color:var(--ink);border-left:1px solid rgba(128,128,160,.25);padding:24px 20px;display:flex;flex-direction:column;gap:14px}
@@ -105,8 +117,8 @@
 .side-drawer-head strong{font:800 16px/1.2 var(--sans);color:var(--cobalt)}
 .side-drawer-close{width:32px;height:32px;border-radius:8px;border:1px solid rgba(128,128,160,.3);display:grid;place-items:center;font-size:20px;font-weight:700}
 .side-drawer-links{display:flex;flex-direction:column;gap:8px;margin-top:6px}
-.side-drawer-links a{padding:12px 14px;border-radius:12px;border:1px solid rgba(128,128,160,.2);color:var(--ink);text-decoration:none;font:700 13px/1.3 var(--sans);transition:background-color .2s var(--ease),border-color .2s var(--ease)}
-.side-drawer-links a:hover{background:rgba(128,128,160,.12);border-color:var(--cobalt)}
+.side-drawer-links a,.side-drawer-links button{padding:12px 14px;border-radius:12px;border:1px solid rgba(128,128,160,.2);color:var(--ink);text-decoration:none;text-align:right;font:700 13px/1.3 var(--sans);transition:background-color .2s var(--ease),border-color .2s var(--ease)}
+.side-drawer-links a:hover,.side-drawer-links button:hover{background:rgba(128,128,160,.12);border-color:var(--cobalt)}
 
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;width:100%;max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
@@ -128,7 +140,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .top{position:fixed;left:0;right:0;top:0;height:76px;padding:0 36px;display:flex;justify-content:flex-end;align-items:center;z-index:20;color:var(--cobalt)}
 .brand{display:flex;align-items:center;gap:14px;color:inherit;text-decoration:none}
 .brand i{display:block;width:40px;height:1px;background:currentColor}
-.nav{display:flex;align-items:center;gap:20px}
+.nav{display:flex;align-items:center;gap:14px}
 .nav a{color:inherit;text-decoration:none}
 .burger{width:26px;height:12px;display:grid;align-content:space-between}
 .burger i{display:block;height:1.5px;background:currentColor}
@@ -201,9 +213,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (max-width:767px){
   :root{--H:min(64vw,39svh);--cy:40%}
   .top{height:60px;padding:0 14px;justify-content:center}
-  .nav{width:100%;justify-content:space-between;gap:8px}
+  .nav{width:100%;justify-content:space-between;gap:6px}
   .nav a{display:none}
-  .auth-nav-btn,.cart-nav-btn{height:34px;padding:0 10px;font-size:11px}
+  .auth-nav-btn,.cart-nav-btn{height:34px;padding:0 9px;font-size:10.5px}
   .theme-btn{width:34px;height:34px}
   .lbl{font-size:10.5px}
   .kanji{font-size:16vw;opacity:.45}
@@ -231,6 +243,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <header class="top">
   <nav class="nav lbl" aria-label="القائمة الرئيسية">
     <span id="authArea"><button class="auth-nav-btn" id="loginOpenBtn" type="button" onclick="openAuthModal()">تسجيل الدخول</button></span>
+    <button class="auth-nav-btn" type="button" onclick="openOrdersModal()">طلباتي</button>
     <button class="cart-nav-btn" type="button" onclick="toggleCart()"><span>🛒</span><span>السلة</span><span class="cart-badge" id="cartCount">0</span></button>
     <button class="theme-btn" id="themeToggle" aria-label="تبديل الوضع" title="داكن / ساطع">🌙</button>
     <button class="burger" id="burgerBtn" type="button" aria-label="القائمة"><i></i><i></i></button>
@@ -297,10 +310,23 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     </div>
     <nav class="side-drawer-links">
       <a href="./index.html">المتجر</a>
+      <button type="button" onclick="toggleSideDrawer(false); openOrdersModal();">طلباتي (حذف وإدارة)</button>
       <a href="./privacy.html">الخصوصية</a>
       <a href="./terms.html">الشروط</a>
     </nav>
   </aside>
+</div>
+
+<div id="ordersModal" class="orders-modal" onclick="closeOrdersModal()">
+  <div class="orders-card" onclick="event.stopPropagation()">
+    <div class="orders-head">
+      <h3>طلباتي</h3>
+      <button type="button" class="cart-close" onclick="closeOrdersModal()" aria-label="إغلاق الطلبات">&times;</button>
+    </div>
+    <div id="ordersList" class="orders-body">
+      <div class="cart-empty">جاري تحميل الطلبات...</div>
+    </div>
+  </div>
 </div>
 
 <div id="authModal" class="auth-modal" onclick="closeAuthModal()">
@@ -340,7 +366,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="cart-drawer" onclick="event.stopPropagation()">
     <div class="cart-head">
       <h3>🛒 سلة المشتريات</h3>
-      <button type="button" class="cart-close" onclick="toggleCart()" aria-label="إغلاق السلة">&times;</button>
+      <div class="cart-head-actions">
+        <button type="button" class="cart-clear-btn" onclick="clearCart()">تفريغ السلة</button>
+        <button type="button" class="cart-close" onclick="toggleCart()" aria-label="إغلاق السلة">&times;</button>
+      </div>
     </div>
     <div id="cartItems" class="cart-items"></div>
     <div class="cart-foot">
@@ -511,6 +540,7 @@ addEventListener('wheel', e => {
   clearTimeout(wheelTimer); wheelTimer = setTimeout(() => T = Math.round(T), 160);
 }, {passive: true});
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('ordersModal')?.classList.contains('open')) { closeOrdersModal(); return; }
   if (e.key === 'Escape' && document.getElementById('sideDrawer')?.classList.contains('open')) { toggleSideDrawer(false); return; }
   if (e.key === 'Escape' && isOpen) closeDetail();
   if (isOpen || document.body.classList.contains('modal-open')) return;
@@ -667,7 +697,8 @@ const syncModalState = () => document.body.classList.toggle(
   !!(
     document.getElementById('authModal')?.classList.contains('open') ||
     document.getElementById('cartDrawer')?.classList.contains('open') ||
-    document.getElementById('sideDrawer')?.classList.contains('open')
+    document.getElementById('sideDrawer')?.classList.contains('open') ||
+    document.getElementById('ordersModal')?.classList.contains('open')
   )
 );
 function toggleSideDrawer(force) {
@@ -692,13 +723,84 @@ function addToCart(id) {
   document.getElementById('cartDrawer')?.classList.add('open');
   syncModalState();
 }
-function removeFromCart(id) { cart = cart.filter(c => c.id !== id); renderCart(); }
+function removeFromCart(id) { cart = cart.filter(c => c.id !== id); renderCart(); showToast('تم حذف العنصر من السلة'); }
+function clearCart() {
+  if (!cart.length) return;
+  cart = [];
+  renderCart();
+  showToast('تم تفريغ السلة');
+}
 function renderCart() {
   const itemsEl = document.getElementById('cartItems'), totalEl = document.getElementById('cartTotal'), countEl = document.getElementById('cartCount');
   if (!itemsEl || !totalEl) return;
   if (countEl) countEl.textContent = cart.reduce((s, i) => s + i.qty, 0);
   itemsEl.innerHTML = cart.length ? cart.map(i => `<div class="cart-item"><div class="cart-item-info"><div class="cart-item-title">${escapeHtml(i.title)}</div><div class="cart-item-meta">${i.price} ر.س × ${i.qty}</div></div><button type="button" class="cart-item-del" onclick="removeFromCart('${escapeHtml(i.id)}')">حذف</button></div>`).join('') : '<div class="cart-empty">السلة فارغة حالياً</div>';
   totalEl.textContent = `${cart.reduce((s, i) => s + i.price * i.qty, 0).toFixed(2)} ر.س`;
+}
+
+async function openOrdersModal() {
+  const modal = document.getElementById('ordersModal');
+  const listEl = document.getElementById('ordersList');
+  if (!modal || !listEl) return;
+  modal.classList.add('open');
+  syncModalState();
+
+  const user = await getActiveUser();
+  if (!user) {
+    listEl.innerHTML = '<div class="cart-empty">سجّل دخولك أولاً لعرض وحذف طلباتك.</div>';
+    return;
+  }
+  await loadUserOrders(user.id);
+}
+function closeOrdersModal() {
+  document.getElementById('ordersModal')?.classList.remove('open');
+  syncModalState();
+}
+
+async function loadUserOrders(userId) {
+  const listEl = document.getElementById('ordersList');
+  if (!listEl || !sbClient) return;
+  listEl.innerHTML = '<div class="cart-empty">جاري تحميل الطلبات...</div>';
+  const { data, error } = await sbClient
+    .from('orders')
+    .select('*')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    listEl.innerHTML = `<div class="cart-empty">تعذر جلب الطلبات: ${escapeHtml(error.message)}</div>`;
+    return;
+  }
+  if (!data || !data.length) {
+    listEl.innerHTML = '<div class="cart-empty">لا توجد طلبات محفوظة حالياً.</div>';
+    return;
+  }
+
+  listEl.innerHTML = data.map(o => `
+    <div class="order-row">
+      <div class="order-meta">
+        <span>رقم الطلب: ${escapeHtml(o.order_code || o.id)}</span>
+        <span class="order-sub">الإجمالي: ${Number(o.total_price ?? o.total ?? 0).toFixed(2)} ر.س · الحالة: ${escapeHtml(o.status || 'جديد')}</span>
+      </div>
+      <button type="button" class="cart-item-del" onclick="deleteOrder('${escapeHtml(String(o.id))}')">حذف الطلب</button>
+    </div>
+  `).join('');
+}
+
+async function deleteOrder(orderId) {
+  const user = await getActiveUser();
+  if (!user || !sbClient) return showToast('يجب تسجيل الدخول أولاً', 'error');
+  if (!confirm('هل أنت متأكد من حذف هذا الطلب؟')) return;
+
+  const { error } = await sbClient
+    .from('orders')
+    .delete()
+    .eq('id', orderId)
+    .eq('user_id', user.id);
+
+  if (error) return showToast('تعذر حذف الطلب: ' + error.message, 'error');
+  showToast('تم حذف الطلب بنجاح');
+  await loadUserOrders(user.id);
 }
 
 async function getActiveUser() {
