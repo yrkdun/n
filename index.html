@@ -119,7 +119,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .face.cv{width:var(--d);height:var(--H);left:calc(var(--d)/-2);transform:rotateY(90deg) translateZ(calc(var(--ws)/2));box-shadow:0 34px 60px -30px rgba(20,16,10,.6);background-color:#111;overflow:hidden;pointer-events:auto}
 .face.cv img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
 
-.play{position:fixed;z-index:12;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;border:1px solid var(--cobalt);color:var(--cobalt);display:grid;place-items:center;background:rgba(236,232,224,.85);transform:scale(0)}
+.play{position:fixed;z-index:25;pointer-events:auto;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;border:1px solid var(--cobalt);color:var(--cobalt);display:grid;place-items:center;background:rgba(236,232,224,.85);transform:scale(0)}
 .play svg{width:12px;height:12px;margin-right:2px}
 
 .cap{position:fixed;left:0;right:0;top:calc(var(--cy) + var(--H)/2 + 4.2vh);display:grid;justify-items:center;gap:10px;z-index:20;pointer-events:none}
@@ -435,32 +435,34 @@ function flushPendingShelf() {
   }
 }
 
-let dragging = false, dragMoved = false, dx0 = 0, downY = 0, downTime = 0, clickedTapeIndex = -1, T0 = 0, wheelTimer;
+let dragging = false, dragMoved = false, dx0 = 0, shelfDownX = 0, shelfDownY = 0, shelfDownTime = 0, shelfDownIdx = -1, T0 = 0, wheelTimer;
+
 shelf.addEventListener('pointerdown', e => {
   dragging = true;
   dragMoved = false;
-  dx0 = e.clientX;
-  downY = e.clientY;
-  downTime = performance.now();
+  dx0 = shelfDownX = e.clientX;
+  shelfDownY = e.clientY;
+  shelfDownTime = performance.now();
   T0 = T;
   const tpEl = e.target.closest('.tape');
   const tp = tpEl ? tapes.find(x => x.el === tpEl) : null;
-  clickedTapeIndex = tp ? (tp.v % N) : -1;
+  shelfDownIdx = tp ? (((tp.v % N) + N) % N) : -1;
 });
-addEventListener('pointerup', e => {
+
+shelf.addEventListener('pointerup', e => {
   if (!dragging) return;
-  const dist = Math.hypot(e.clientX - dx0, e.clientY - downY);
-  const dt = performance.now() - downTime;
-  const targetIdx = clickedTapeIndex;
+  const dist = Math.hypot(e.clientX - shelfDownX, e.clientY - shelfDownY);
+  const dt = performance.now() - shelfDownTime;
+  const targetIdx = shelfDownIdx;
 
   dragging = false;
-  clickedTapeIndex = -1;
+  shelfDownIdx = -1;
   T = Math.round(T);
 
-  if (!isOpen && !document.body.classList.contains('modal-open') && dist < 8 && dt < 450 && targetIdx >= 0 && e.target.closest('#shelf')) {
+  if (!isOpen && !document.body.classList.contains('modal-open') && dist <= 12 && dt <= 600) {
     const currentIdx = ((Math.round(T) % N) + N) % N;
-    if (targetIdx === currentIdx) {
-      active = targetIdx;
+    if (targetIdx === -1 || targetIdx === currentIdx) {
+      active = currentIdx;
       openDetail();
     } else {
       jumpTo(targetIdx);
@@ -469,6 +471,16 @@ addEventListener('pointerup', e => {
 
   setTimeout(() => { dragMoved = false; flushPendingShelf(); });
 });
+
+addEventListener('pointerup', () => {
+  if (dragging) {
+    dragging = false;
+    shelfDownIdx = -1;
+    T = Math.round(T);
+    setTimeout(() => { dragMoved = false; flushPendingShelf(); });
+  }
+});
+
 addEventListener('wheel', e => {
   if (isOpen || document.body.classList.contains('modal-open')) return;
   T += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY) / (ws + gap) * .5;
