@@ -166,8 +166,17 @@
                 class="w-16 h-28 object-cover rounded-lg border border-white/20 bg-zinc-900 shrink-0"
                 onerror="this.src='./Image/05.jpg?v=2'" />
               <div class="flex-1 w-full space-y-2.5">
-                <input id="prodImageFile" type="file" accept="image/jpeg,image/png,image/webp"
-                  class="block w-full text-xs text-slate-300 file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-purple-600 file:text-white file:font-bold hover:file:bg-purple-500 cursor-pointer" />
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <label for="prodImageFile"
+                    class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-black cursor-pointer transition select-none shadow-lg shadow-purple-500/20">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M16 8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                    <span>رفع صورة من الجهاز</span>
+                  </label>
+                  <input id="prodImageFile" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" />
+                  <span id="prodImageFileName" class="text-[11px] text-slate-400 truncate max-w-[240px]">لم يتم اختيار ملف</span>
+                </div>
                 <input id="prodImage" placeholder="./Image/01.jpg أو رابط الصورة المباشر https://..."
                   class="w-full px-3.5 py-2 rounded-xl bg-[#111116] border border-white/15 text-xs text-white outline-none focus:border-purple-500" />
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
@@ -262,18 +271,24 @@
     let coupons = [];
 
     const prodImageFileInput = document.getElementById('prodImageFile');
+    const prodImageFileName = document.getElementById('prodImageFileName');
     const prodImageUrlInput = document.getElementById('prodImage');
     const prodImagePreview = document.getElementById('prodImagePreview');
 
     function setPresetImage(path) {
       if (prodImageFileInput) prodImageFileInput.value = '';
+      if (prodImageFileName) prodImageFileName.textContent = 'لم يتم اختيار ملف';
       if (prodImageUrlInput) prodImageUrlInput.value = path;
       if (prodImagePreview) prodImagePreview.src = path;
     }
 
     prodImageFileInput?.addEventListener('change', () => {
       const file = prodImageFileInput.files?.[0];
-      if (!file) return;
+      if (!file) {
+        if (prodImageFileName) prodImageFileName.textContent = 'لم يتم اختيار ملف';
+        return;
+      }
+      if (prodImageFileName) prodImageFileName.textContent = file.name;
       prodImagePreview.src = URL.createObjectURL(file);
     });
 
@@ -487,6 +502,7 @@
       document.getElementById('productForm').reset();
       document.getElementById('prodId').value = '';
       if (prodImageFileInput) prodImageFileInput.value = '';
+      if (prodImageFileName) prodImageFileName.textContent = 'لم يتم اختيار ملف';
       if (prodImagePreview) prodImagePreview.src = './Image/01.jpg';
       document.getElementById('productForm').classList.remove('hidden');
     }
@@ -509,6 +525,7 @@
       document.getElementById('prodLevel').value = p.level || '';
       document.getElementById('prodImage').value = p.image_url || '';
       if (prodImageFileInput) prodImageFileInput.value = '';
+      if (prodImageFileName) prodImageFileName.textContent = 'لم يتم اختيار ملف';
       if (prodImagePreview) prodImagePreview.src = p.image_url || './Image/01.jpg';
       document.getElementById('prodDesc').value = p.description_ar || '';
       document.getElementById('productForm').classList.remove('hidden');
