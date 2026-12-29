@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="google-site-verification" content="jjSFgQExOdunKLh1-kFLZ5P5x2Ss1fxyxWk3GliKnFM" />
 <title>مشعل قيمز: أرشيف الحسابات ثلاثي الأبعاد</title>
 <link rel="icon" type="image/jpeg" href="./Image/05.jpg?v=2" />
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -624,6 +625,7 @@ window.rebuildArchiveShelf = (nextItems, { force = false } = {}) => {
 
 const SUPABASE_URL = 'https://cgoxwkuxxsuykivapkvd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_2QABbngK6MenOZi-T4Ebwg_AtVRKtOg';
+const OAUTH_REDIRECT_URL = 'https://yrkdun.github.io/n/';
 const sbClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 }) || null;
@@ -737,8 +739,8 @@ async function handleEmailAuth(e, mode) {
     closeAuthModal(); showToast('تم تسجيل الدخول بنجاح');
   }
 }
-const signInWithGoogle = () => sbClient?.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-const signInWithGitHub = () => sbClient?.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: location.origin + location.pathname } });
+const signInWithGoogle = () => sbClient?.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: OAUTH_REDIRECT_URL } });
+const signInWithGitHub = () => sbClient?.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: OAUTH_REDIRECT_URL } });
 async function signOutUser() { await sbClient?.auth.signOut().catch(() => {}); renderAuthUI(null); showToast('تم تسجيل الخروج'); }
 function renderAuthUI(user) {
   const el = document.getElementById('authArea'); if (!el) return;
