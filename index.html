@@ -110,12 +110,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .burger{width:26px;height:12px;display:grid;align-content:space-between}
 .burger i{display:block;height:1.5px;background:currentColor}
 
-.kanji{position:fixed;top:14vh;z-index:1;pointer-events:none;writing-mode:vertical-rl;
+.kanji{position:fixed;z-index:1;pointer-events:none;writing-mode:vertical-rl;
   font:800 min(15vh,10vw)/1.2 var(--sans);letter-spacing:.06em;
   color:transparent;-webkit-background-clip:text;background-clip:text;
   background-image:radial-gradient(circle at 50% 50%,rgba(64,82,138,.55) 0 36%,transparent 40%),linear-gradient(rgba(110,122,160,.26),rgba(110,122,160,.26));
   background-size:3px 3px,100% 100%}
-.kanji.l{right:2.4vw}
+.kanji.l{top:auto;bottom:7vh;right:2.4vw}
 .kanji.r{left:2.4vw;top:10vh}
 
 .shelf{position:fixed;left:0;right:0;top:calc(var(--cy) - var(--H)/2 - 50px);height:calc(var(--H) + 100px);perspective:1400px;perspective-origin:50% 50%;z-index:10;touch-action:pan-y;direction:ltr}
@@ -183,8 +183,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .auth-nav-btn,.cart-nav-btn{height:34px;padding:0 10px;font-size:11px}
   .theme-btn{width:34px;height:34px}
   .lbl{font-size:10.5px}
-  .kanji{font-size:16vw;top:11vh;opacity:.45}
-  .kanji.r{top:9vh}
+  .kanji{font-size:16vw;opacity:.45}
+  .kanji.l{top:auto;bottom:14vh;right:2vw}
+  .kanji.r{top:9vh;left:2vw}
   .cap{top:calc(var(--cy) + var(--H)/2 + 3vh);gap:7px}
   .cap .t{font-size:21px}
   .arrow{top:auto;bottom:92px}
