@@ -221,7 +221,12 @@
 
       <!-- Orders Section -->
       <section id="section-orders" class="hidden space-y-6">
-        <h2 class="text-xl font-black text-white">الطلبات</h2>
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-xl font-black text-white">الطلبات</h2>
+          <button type="button" onclick="syncAll()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">
+            تحديث الطلبات
+          </button>
+        </div>
         <div class="overflow-x-auto rounded-2xl border border-white/10 bg-[#111116]">
           <table class="w-full text-sm text-right">
             <thead class="bg-white/5 text-xs text-slate-400">
@@ -230,6 +235,7 @@
                 <th class="p-4">العميل</th>
                 <th class="p-4">الإجمالي</th>
                 <th class="p-4">الحالة</th>
+                <th class="p-4">إجراءات</th>
               </tr>
             </thead>
             <tbody id="ordersTableBody" class="divide-y divide-white/10"></tbody>
@@ -443,7 +449,7 @@
       document.getElementById('kpiOrders').textContent = orders.length;
       const rev = orders
         .filter(o => o.status !== 'ملغي' && o.status !== 'cancelled')
-        .reduce((s, o) => s + Number(o.total || 0), 0);
+        .reduce((s, o) => s + Number(o.total_price ?? o.total ?? 0), 0);
       document.getElementById('kpiRevenue').textContent = rev.toFixed(0);
       document.getElementById('kpiCoupons').textContent = coupons.length;
 
@@ -470,16 +476,21 @@
 
       const oBody = document.getElementById('ordersTableBody');
       oBody.innerHTML = orders.length === 0
-        ? '<tr><td colspan="4" class="p-8 text-center text-slate-500">لا توجد طلبات حالياً</td></tr>'
+        ? '<tr><td colspan="5" class="p-8 text-center text-slate-500">لا توجد طلبات حالياً</td></tr>'
         : orders.map(o => `
           <tr>
             <td class="p-4 font-bold text-white">${escapeHtml(o.order_code || o.id)}</td>
             <td class="p-4 text-slate-300">${escapeHtml(o.customer_name || '')}</td>
-            <td class="p-4 font-bold text-sky-400">${escapeHtml(o.total)} ر.س</td>
+            <td class="p-4 font-bold text-sky-400">${escapeHtml(o.total_price ?? o.total ?? 0)} ر.س</td>
             <td class="p-4">
               <select onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)" class="px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/15 text-xs font-bold text-white outline-none">
                 ${['جديد', 'بانتظار الدفع', 'مدفوع', 'قيد التسليم', 'مكتمل', 'ملغي'].map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
+            </td>
+            <td class="p-4">
+              <button type="button" onclick="deleteOrder('${escapeHtml(o.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30 cursor-pointer">
+                حذف
+              </button>
             </td>
           </tr>
         `).join('');
@@ -597,6 +608,19 @@
         syncAll();
       } catch (err) {
         showToast('تعذر تحديث حالة الطلب: ' + (err.message || 'خطأ غير معروف'), true);
+      }
+    }
+
+    async function deleteOrder(id) {
+      if (!sbClient) return showToast('مكتبة Supabase لم تُحمّل بعد', true);
+      if (!confirm('هل أنت متأكد من حذف هذا الطلب نهائياً؟')) return;
+      try {
+        const { error } = await sbClient.from('orders').delete().eq('id', id);
+        if (error) throw error;
+        showToast('تم حذف الطلب بنجاح');
+        syncAll();
+      } catch (err) {
+        showToast('تعذر حذف الطلب: ' + (err.message || 'خطأ غير معروف'), true);
       }
     }
 
