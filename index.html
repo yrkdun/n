@@ -74,6 +74,16 @@
 .detail-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
 .detail .add-cart-btn{height:46px;padding:0 22px;border:1px solid var(--cobalt);color:var(--cobalt);background:transparent;font:700 12px/1 var(--sans)}
 
+.side-drawer-overlay{position:fixed;inset:0;z-index:88;background:rgba(9,9,11,.68);backdrop-filter:blur(6px);display:none;justify-content:flex-start}
+.side-drawer-overlay.open{display:flex}
+.side-drawer{width:min(82vw,310px);height:100%;background:var(--sheet);color:var(--ink);border-left:1px solid rgba(128,128,160,.25);padding:24px 20px;display:flex;flex-direction:column;gap:14px}
+.side-drawer-head{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1px solid rgba(128,128,160,.2)}
+.side-drawer-head strong{font:800 16px/1.2 var(--sans);color:var(--cobalt)}
+.side-drawer-close{width:32px;height:32px;border-radius:8px;border:1px solid rgba(128,128,160,.3);display:grid;place-items:center;font-size:20px;font-weight:700}
+.side-drawer-links{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.side-drawer-links a{padding:12px 14px;border-radius:12px;border:1px solid rgba(128,128,160,.2);color:var(--ink);text-decoration:none;font:700 13px/1.3 var(--sans);transition:background-color .2s var(--ease),border-color .2s var(--ease)}
+.side-drawer-links a:hover{background:rgba(128,128,160,.12);border-color:var(--cobalt)}
+
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
 body{background:var(--paper);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -196,13 +206,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 <header class="top">
   <a class="brand lbl" href="./index.html"><span>مشعل قيمز</span><i></i><span>أرشيف الحسابات</span></a>
   <nav class="nav lbl" aria-label="القائمة الرئيسية">
-    <a href="./index.html">المتجر</a>
-    <a href="./privacy.html">الخصوصية</a>
-    <a href="./terms.html">الشروط</a>
     <span id="authArea"><button class="auth-nav-btn" id="loginOpenBtn" type="button" onclick="openAuthModal()">تسجيل الدخول</button></span>
     <button class="cart-nav-btn" type="button" onclick="toggleCart()"><span>🛒</span><span>السلة</span><span class="cart-badge" id="cartCount">0</span></button>
     <button class="theme-btn" id="themeToggle" aria-label="تبديل الوضع" title="داكن / ساطع">🌙</button>
-    <button class="burger" aria-label="القائمة"><i></i><i></i></button>
+    <button class="burger" id="burgerBtn" type="button" aria-label="القائمة"><i></i><i></i></button>
   </nav>
 </header>
 
@@ -260,6 +267,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 </div>
 
 <div class="cur" id="cur"><span class="ring"></span><span class="dot"></span><span class="txt">عرض<br>الحساب</span></div>
+
+<div id="sideDrawer" class="side-drawer-overlay" onclick="toggleSideDrawer(false)">
+  <aside class="side-drawer" onclick="event.stopPropagation()" aria-label="القائمة الجانبية">
+    <div class="side-drawer-head">
+      <strong>القائمة</strong>
+      <button type="button" class="side-drawer-close" onclick="toggleSideDrawer(false)" aria-label="إغلاق القائمة">&times;</button>
+    </div>
+    <nav class="side-drawer-links">
+      <a href="./index.html">المتجر</a>
+      <a href="./privacy.html">الخصوصية</a>
+      <a href="./terms.html">الشروط</a>
+    </nav>
+  </aside>
+</div>
 
 <div id="authModal" class="auth-modal" onclick="closeAuthModal()">
   <div class="glass-auth-container" onclick="event.stopPropagation()">
@@ -487,6 +508,7 @@ addEventListener('wheel', e => {
   clearTimeout(wheelTimer); wheelTimer = setTimeout(() => T = Math.round(T), 160);
 }, {passive: true});
 addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.getElementById('sideDrawer')?.classList.contains('open')) { toggleSideDrawer(false); return; }
   if (e.key === 'Escape' && isOpen) closeDetail();
   if (isOpen || document.body.classList.contains('modal-open')) return;
   if (e.key === 'ArrowRight') go(Math.round(T) - 1);
@@ -637,7 +659,25 @@ const sbClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY, {
 
 let cart = [];
 const parsePrice = str => { const n = parseFloat(String(str || '0').replace(/[^\d.]/g, '')); return Number.isFinite(n) ? n : 0; };
-const syncModalState = () => document.body.classList.toggle('modal-open', !!(document.getElementById('authModal')?.classList.contains('open') || document.getElementById('cartDrawer')?.classList.contains('open')));
+const syncModalState = () => document.body.classList.toggle(
+  'modal-open',
+  !!(
+    document.getElementById('authModal')?.classList.contains('open') ||
+    document.getElementById('cartDrawer')?.classList.contains('open') ||
+    document.getElementById('sideDrawer')?.classList.contains('open')
+  )
+);
+function toggleSideDrawer(force) {
+  const el = document.getElementById('sideDrawer');
+  if (!el) return;
+  const next = typeof force === 'boolean' ? force : !el.classList.contains('open');
+  el.classList.toggle('open', next);
+  syncModalState();
+}
+document.getElementById('burgerBtn')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleSideDrawer();
+});
 function toggleCart() { document.getElementById('cartDrawer')?.classList.toggle('open'); syncModalState(); }
 function addToCart(id) {
   const item = (window.ARCHIVE_ITEMS || []).find(x => x.id === id);
