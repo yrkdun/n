@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MESHAL | لوحة تحكم الإدارة المستقلة</title>
+  <link rel="icon" type="image/jpeg" href="./Image/05.jpg?v=2" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet" />
@@ -68,7 +69,7 @@
           <button onclick="syncAll()" class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-bold transition cursor-pointer">
             🔄 مزامنة
           </button>
-          <a href="meshal.html" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold transition">
+          <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold transition">
             المتجر
           </a>
           <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold transition cursor-pointer">
@@ -158,7 +159,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-bold text-slate-400 mb-1">رابط الصورة</label>
-            <input id="prodImage" placeholder="https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
+            <input id="prodImage" placeholder="./Image/01.webp أو https://..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500" />
           </div>
           <div class="sm:col-span-2 lg:col-span-3">
             <label class="block text-[11px] font-bold text-slate-400 mb-1">وصف المنتج *</label>
@@ -223,8 +224,14 @@
     const SUPABASE_KEY = 'sb_publishable_2QABbngK6MenOZi-T4Ebwg_AtVRKtOg';
     const ADMIN_EMAIL = 'yrkidun@gmail.com';
     const sbClient = window.supabase
-      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+        })
       : null;
+
+    const escapeHtml = s => String(s ?? '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
 
     let products = [];
     let orders = [];
@@ -238,52 +245,17 @@
         ? 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-rose-950/95 border border-rose-500/50 text-rose-200 text-xs font-bold shadow-2xl'
         : 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-emerald-950/95 border border-emerald-500/50 text-emerald-200 text-xs font-bold shadow-2xl';
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 3500);
-    }
-
-    async function sbFetch(endpoint, options = {}) {
-      const headers = {
-        apikey: SUPABASE_KEY,
-        'Content-Type': 'application/json',
-        ...(options.headers || {})
-      };
-      const savedToken = localStorage.getItem('meshal_admin_access_token');
-      if (savedToken) {
-        headers.Authorization = `Bearer ${savedToken}`;
-      } else if (SUPABASE_KEY.startsWith('eyJ')) {
-        headers.Authorization = `Bearer ${SUPABASE_KEY}`;
-      }
-
-      const res = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, {
-        ...options,
-        headers
-      });
-      if (!res.ok) {
-        if (res.status === 401 && savedToken) {
-          localStorage.removeItem('meshal_admin_access_token');
-          const retryHeaders = { ...headers };
-          delete retryHeaders.Authorization;
-          const retryRes = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, {
-            ...options,
-            headers: retryHeaders
-          });
-          if (retryRes.ok) {
-            const retryText = await retryRes.text();
-            return retryText ? JSON.parse(retryText) : null;
-          }
-        }
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const text = await res.text();
-      return text ? JSON.parse(text) : null;
+      clearTimeout(window.__adminToastTimer);
+      window.__adminToastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
     }
 
     function signInAdminWithGoogle() {
-      const redirectTo = encodeURIComponent(window.location.href.split('#')[0]);
+      const redirectTo = encodeURIComponent(window.location.origin + window.location.pathname);
       window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=google&redirect_to=${redirectTo}`;
     }
 
-    function logoutAdmin() {
+    async function logoutAdmin() {
+      if (sbClient) await sbClient.auth.signOut().catch(() => {});
       localStorage.removeItem('meshal_admin_auth');
       localStorage.removeItem('meshal_admin_email');
       localStorage.removeItem('meshal_admin_access_token');
@@ -326,7 +298,21 @@
         }
       }
 
-      if (localStorage.getItem('meshal_admin_auth') === '1' && (localStorage.getItem('meshal_admin_email') || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+      if (sbClient) {
+        try {
+          const { data: { session } } = await sbClient.auth.getSession();
+          const email = (session?.user?.email || '').toLowerCase();
+          if (email === ADMIN_EMAIL.toLowerCase()) {
+            showDashboard();
+            return;
+          }
+        } catch {}
+      }
+
+      if (
+        localStorage.getItem('meshal_admin_auth') === '1' &&
+        (localStorage.getItem('meshal_admin_email') || '').toLowerCase() === ADMIN_EMAIL.toLowerCase()
+      ) {
         showDashboard();
       }
     }
@@ -342,11 +328,9 @@
       ['products', 'orders', 'coupons'].forEach(t => {
         document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
-        if (t === tab) {
-          btn.className = 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-500 cursor-pointer';
-        } else {
-          btn.className = 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer';
-        }
+        btn.className = t === tab
+          ? 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-500 cursor-pointer'
+          : 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer';
       });
     }
 
@@ -371,7 +355,7 @@
         } else {
           showToast('تمت المزامنة مع Supabase بنجاح');
         }
-      } catch (err) {
+      } catch {
         renderAll();
         showToast('تعذرت المزامنة مع Supabase', true);
       }
@@ -380,55 +364,54 @@
     function renderAll() {
       document.getElementById('kpiProducts').textContent = products.length;
       document.getElementById('kpiOrders').textContent = orders.length;
-      const rev = orders.filter(o => o.status !== 'ملغي' && o.status !== 'cancelled').reduce((s, o) => s + Number(o.total || 0), 0);
+      const rev = orders
+        .filter(o => o.status !== 'ملغي' && o.status !== 'cancelled')
+        .reduce((s, o) => s + Number(o.total || 0), 0);
       document.getElementById('kpiRevenue').textContent = rev.toFixed(0);
       document.getElementById('kpiCoupons').textContent = coupons.length;
 
-      // Products Table
       const pBody = document.getElementById('productsTableBody');
       pBody.innerHTML = products.length === 0
         ? '<tr><td colspan="5" class="p-8 text-center text-slate-500">لا توجد منتجات حالياً في قاعدة البيانات</td></tr>'
         : products.map(p => `
           <tr>
-            <td class="p-4 font-bold text-white">${p.name_ar || ''}</td>
-            <td class="p-4 text-slate-300">${p.platform || ''}</td>
-            <td class="p-4 font-bold text-sky-400">${p.price} ر.س</td>
-            <td class="p-4">${p.stock ?? 0}</td>
+            <td class="p-4 font-bold text-white">${escapeHtml(p.name_ar || '')}</td>
+            <td class="p-4 text-slate-300">${escapeHtml(p.platform || '')}</td>
+            <td class="p-4 font-bold text-sky-400">${escapeHtml(p.price)} ر.س</td>
+            <td class="p-4">${escapeHtml(p.stock ?? 0)}</td>
             <td class="p-4 flex gap-2">
-              <button onclick="editProduct('${p.id}')" class="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-bold hover:bg-purple-500/30 cursor-pointer">تعديل</button>
-              <button onclick="deleteProduct('${p.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30 cursor-pointer">حذف</button>
+              <button onclick="editProduct('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-bold hover:bg-purple-500/30 cursor-pointer">تعديل</button>
+              <button onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30 cursor-pointer">حذف</button>
             </td>
           </tr>
         `).join('');
 
-      // Orders Table
       const oBody = document.getElementById('ordersTableBody');
       oBody.innerHTML = orders.length === 0
         ? '<tr><td colspan="4" class="p-8 text-center text-slate-500">لا توجد طلبات حالياً</td></tr>'
         : orders.map(o => `
           <tr>
-            <td class="p-4 font-bold text-white">${o.order_code || o.id}</td>
-            <td class="p-4 text-slate-300">${o.customer_name || ''}</td>
-            <td class="p-4 font-bold text-sky-400">${o.total} ر.س</td>
+            <td class="p-4 font-bold text-white">${escapeHtml(o.order_code || o.id)}</td>
+            <td class="p-4 text-slate-300">${escapeHtml(o.customer_name || '')}</td>
+            <td class="p-4 font-bold text-sky-400">${escapeHtml(o.total)} ر.س</td>
             <td class="p-4">
-              <select onchange="updateOrderStatus('${o.id}', this.value)" class="px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/15 text-xs font-bold text-white outline-none">
+              <select onchange="updateOrderStatus('${escapeHtml(o.id)}', this.value)" class="px-3 py-1.5 rounded-lg bg-[#09090b] border border-white/15 text-xs font-bold text-white outline-none">
                 ${['جديد', 'بانتظار الدفع', 'مدفوع', 'قيد التسليم', 'مكتمل', 'ملغي'].map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
               </select>
             </td>
           </tr>
         `).join('');
 
-      // Coupons Grid
       const cGrid = document.getElementById('couponsGrid');
       cGrid.innerHTML = coupons.length === 0
         ? '<div class="col-span-full p-8 text-center text-slate-500 bg-[#111116] rounded-2xl border border-white/10">لا توجد كوبونات حالياً</div>'
         : coupons.map(c => `
           <div class="p-4 rounded-2xl bg-[#111116] border border-white/10 flex items-center justify-between">
             <div>
-              <div class="font-black text-white">${c.code}</div>
-              <div class="text-xs text-emerald-400 mt-0.5">خصم ${c.discount_percent}%</div>
+              <div class="font-black text-white">${escapeHtml(c.code)}</div>
+              <div class="text-xs text-emerald-400 mt-0.5">خصم ${escapeHtml(c.discount_percent)}%</div>
             </div>
-            <button onclick="deleteCoupon('${c.id}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer">حذف</button>
+            <button onclick="deleteCoupon('${escapeHtml(c.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer">حذف</button>
           </div>
         `).join('');
     }
@@ -545,50 +528,6 @@
         syncAll();
       } catch (err) {
         showToast('تعذر حذف الكوبون: ' + (err.message || 'خطأ غير معروف'), true);
-      }
-    }
-
-    async function deleteProduct(id) {
-      try {
-        await sbFetch(`products?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
-        showToast('تم حذف المنتج');
-        syncAll();
-      } catch {
-        showToast('تعذر الحذف — تحقق من الصلاحيات في Supabase', true);
-      }
-    }
-
-    async function updateOrderStatus(id, status) {
-      try {
-        await sbFetch(`orders?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ status }) });
-        showToast('تم تحديث حالة الطلب');
-        syncAll();
-      } catch {
-        showToast('تعذر تحديث حالة الطلب', true);
-      }
-    }
-
-    async function addCoupon(e) {
-      e.preventDefault();
-      const code = document.getElementById('couponCode').value.trim().toUpperCase();
-      const discount_percent = Number(document.getElementById('couponDiscount').value);
-      try {
-        await sbFetch('coupons', { method: 'POST', body: JSON.stringify({ code, discount_percent, active: true }) });
-        e.target.reset();
-        showToast('تمت إضافة الكوبون');
-        syncAll();
-      } catch {
-        showToast('تعذر إضافة الكوبون', true);
-      }
-    }
-
-    async function deleteCoupon(id) {
-      try {
-        await sbFetch(`coupons?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
-        showToast('تم حذف الكوبون');
-        syncAll();
-      } catch {
-        showToast('تعذر حذف الكوبون', true);
       }
     }
 
