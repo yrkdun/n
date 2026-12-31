@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MESHAL | لوحة تحكم الإدارة المستقلة</title>
-  <link rel="icon" type="image/jpeg" href="./Image/05.jpg?v=2" />
+  <link rel="icon" type="image/jpeg" href="./Image/07.jpg?v=3" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Outfit:wght@400;600;700;900&display=swap" rel="stylesheet" />
@@ -13,6 +13,7 @@
       font-family: 'Cairo', 'Outfit', sans-serif;
       background-color: #09090b;
       color: #f8fafc;
+      overflow-x: hidden;
     }
     .neon-border {
       border-color: rgba(168, 85, 247, 0.35);
@@ -23,7 +24,7 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] hidden px-5 py-3 rounded-2xl bg-emerald-950/95 border border-emerald-500/50 text-emerald-200 text-xs font-bold shadow-2xl"></div>
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] hidden px-5 py-3 rounded-2xl bg-emerald-950/95 border border-emerald-500/50 text-emerald-200 text-xs font-bold shadow-2xl max-w-[92vw] text-center"></div>
 
   <!-- Login View -->
   <section id="loginView" class="flex-1 flex items-center justify-center p-4">
@@ -52,7 +53,7 @@
   <div id="dashboardView" class="hidden flex-1 flex-col">
     <!-- Top Header -->
     <header class="sticky top-0 z-40 bg-[#09090b]/90 backdrop-blur-xl border-b border-white/10">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 min-h-20 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-sky-500 flex items-center justify-center font-black text-lg text-white">M</div>
           <div>
@@ -61,18 +62,18 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2">
           <span id="dbStatus" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-bold bg-emerald-500/15 border border-emerald-500/40 text-emerald-300">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
             متصل بـ Supabase
           </span>
-          <button onclick="syncAll()" class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-bold transition cursor-pointer">
+          <button type="button" onclick="syncAll()" class="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-xs font-bold transition cursor-pointer">
             🔄 مزامنة
           </button>
           <a href="./index.html" class="px-3.5 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 text-xs font-bold transition">
             المتجر
           </a>
-          <button onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold transition cursor-pointer">
+          <button type="button" onclick="logoutAdmin()" class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-xs font-bold transition cursor-pointer">
             خروج
           </button>
         </div>
@@ -102,16 +103,16 @@
 
       <!-- Tabs -->
       <div class="flex gap-2 overflow-x-auto pb-2">
-        <button onclick="switchTab('products')" id="tab-products" class="tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-500 cursor-pointer">إدارة المنتجات</button>
-        <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer">إدارة الطلبات</button>
-        <button onclick="switchTab('coupons')" id="tab-coupons" class="tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer">كوبونات الخصم</button>
+        <button type="button" onclick="switchTab('products')" id="tab-products" class="tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-500 cursor-pointer whitespace-nowrap">إدارة المنتجات</button>
+        <button type="button" onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer whitespace-nowrap">إدارة الطلبات</button>
+        <button type="button" onclick="switchTab('coupons')" id="tab-coupons" class="tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer whitespace-nowrap">كوبونات الخصم</button>
       </div>
 
       <!-- Products Section -->
       <section id="section-products" class="space-y-6">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
           <h2 class="text-xl font-black text-white">المنتجات</h2>
-          <button onclick="openProductForm()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-sky-500 text-white text-xs font-black shadow-lg shadow-purple-500/20 cursor-pointer">
+          <button type="button" onclick="openProductForm()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-sky-500 text-white text-xs font-black shadow-lg shadow-purple-500/20 cursor-pointer">
             + إضافة منتج جديد
           </button>
         </div>
@@ -164,7 +165,7 @@
             <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
               <img id="prodImagePreview" src="./Image/01.jpg" alt="معاينة الصورة"
                 class="w-16 h-28 object-cover rounded-lg border border-white/20 bg-zinc-900 shrink-0"
-                onerror="this.src='./Image/05.jpg?v=2'" />
+                onerror="this.src='./Image/07.jpg?v=3'" />
               <div class="flex-1 w-full space-y-2.5">
                 <div class="flex flex-wrap items-center gap-2.5">
                   <label for="prodImageFile"
@@ -185,7 +186,7 @@
                   <button type="button" onclick="setPresetImage('./Image/02.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">02.jpg</button>
                   <button type="button" onclick="setPresetImage('./Image/03.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">03.jpg</button>
                   <button type="button" onclick="setPresetImage('./Image/04.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">04.jpg</button>
-                  <button type="button" onclick="setPresetImage('./Image/06.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">06.jpg</button>
+                  <button type="button" onclick="setPresetImage('./Image/07.jpg')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-purple-600/40 text-white font-bold cursor-pointer">07.jpg</button>
                 </div>
               </div>
             </div>
@@ -195,7 +196,7 @@
             <label class="block text-[11px] font-bold text-slate-400 mb-1">وصف المنتج *</label>
             <textarea id="prodDesc" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090b] border border-white/15 text-sm text-white outline-none focus:border-purple-500"></textarea>
           </div>
-          <div class="sm:col-span-2 lg:col-span-3 flex gap-3">
+          <div class="sm:col-span-2 lg:col-span-3 flex flex-wrap gap-3">
             <button id="saveProdBtn" type="submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black cursor-pointer">حفظ في Supabase</button>
             <button type="button" onclick="closeProductForm()" class="px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">إلغاء</button>
           </div>
@@ -203,7 +204,7 @@
 
         <!-- Products Table -->
         <div class="overflow-x-auto rounded-2xl border border-white/10 bg-[#111116]">
-          <table class="w-full text-sm text-right">
+          <table class="w-full text-sm text-right min-w-[640px]">
             <thead class="bg-white/5 text-xs text-slate-400">
               <tr>
                 <th class="p-4">الصورة</th>
@@ -221,14 +222,14 @@
 
       <!-- Orders Section -->
       <section id="section-orders" class="hidden space-y-6">
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
           <h2 class="text-xl font-black text-white">الطلبات</h2>
           <button type="button" onclick="syncAll()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">
             تحديث الطلبات
           </button>
         </div>
         <div class="overflow-x-auto rounded-2xl border border-white/10 bg-[#111116]">
-          <table class="w-full text-sm text-right">
+          <table class="w-full text-sm text-right min-w-[640px]">
             <thead class="bg-white/5 text-xs text-slate-400">
               <tr>
                 <th class="p-4">رقم الطلب</th>
@@ -325,8 +326,8 @@
       if (!el) return;
       el.textContent = msg;
       el.className = isError
-        ? 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-rose-950/95 border border-rose-500/50 text-rose-200 text-xs font-bold shadow-2xl'
-        : 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-emerald-950/95 border border-emerald-500/50 text-emerald-200 text-xs font-bold shadow-2xl';
+        ? 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-rose-950/95 border border-rose-500/50 text-rose-200 text-xs font-bold shadow-2xl max-w-[92vw] text-center'
+        : 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[100] px-5 py-3 rounded-2xl bg-emerald-950/95 border border-emerald-500/50 text-emerald-200 text-xs font-bold shadow-2xl max-w-[92vw] text-center';
       el.classList.remove('hidden');
       clearTimeout(window.__adminToastTimer);
       window.__adminToastTimer = setTimeout(() => el.classList.add('hidden'), 3500);
@@ -412,8 +413,8 @@
         document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
         btn.className = t === tab
-          ? 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-500 cursor-pointer'
-          : 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer';
+          ? 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 text-white border border-purple-500 cursor-pointer whitespace-nowrap'
+          : 'tab-btn px-5 py-2.5 rounded-xl text-xs font-bold bg-[#111116] text-slate-300 border border-white/10 cursor-pointer whitespace-nowrap';
       });
     }
 
@@ -461,15 +462,15 @@
             <td class="p-3">
               <img src="${escapeHtml(p.image_url || './Image/01.jpg')}" alt="${escapeHtml(p.name_ar || '')}"
                 class="w-10 h-16 object-cover rounded-lg border border-white/15 bg-zinc-900"
-                onerror="this.src='./Image/05.jpg?v=2'" />
+                onerror="this.src='./Image/07.jpg?v=3'" />
             </td>
             <td class="p-4 font-bold text-white">${escapeHtml(p.name_ar || '')}</td>
             <td class="p-4 text-slate-300">${escapeHtml(p.platform || '')}</td>
             <td class="p-4 font-bold text-sky-400">${escapeHtml(p.price)} ر.س</td>
             <td class="p-4">${escapeHtml(p.stock ?? 0)}</td>
             <td class="p-4 flex gap-2 items-center">
-              <button onclick="editProduct('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-bold hover:bg-purple-500/30 cursor-pointer">تعديل</button>
-              <button onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30 cursor-pointer">حذف</button>
+              <button type="button" onclick="editProduct('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs font-bold hover:bg-purple-500/30 cursor-pointer">تعديل</button>
+              <button type="button" onclick="deleteProduct('${escapeHtml(p.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold hover:bg-rose-500/30 cursor-pointer">حذف</button>
             </td>
           </tr>
         `).join('');
@@ -504,7 +505,7 @@
               <div class="font-black text-white">${escapeHtml(c.code)}</div>
               <div class="text-xs text-emerald-400 mt-0.5">خصم ${escapeHtml(c.discount_percent)}%</div>
             </div>
-            <button onclick="deleteCoupon('${escapeHtml(c.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer">حذف</button>
+            <button type="button" onclick="deleteCoupon('${escapeHtml(c.id)}')" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 text-xs font-bold cursor-pointer">حذف</button>
           </div>
         `).join('');
     }
